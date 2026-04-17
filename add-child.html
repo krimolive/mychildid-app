@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>إضافة طفل</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#f0f2f5;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+}
+
+.card{
+background:white;
+padding:25px;
+border-radius:15px;
+width:300px;
+box-shadow:0 5px 15px rgba(0,0,0,0.2);
+}
+
+input{
+width:100%;
+padding:10px;
+margin:8px 0;
+}
+
+button{
+background:#007bff;
+color:white;
+border:none;
+padding:10px;
+width:100%;
+border-radius:8px;
+cursor:pointer;
+}
+
+#result{
+margin-top:15px;
+word-break:break-all;
+}
+
+</style>
+
+</head>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+
+<body>
+
+<div class="card">
+
+<h2>إضافة طفل</h2>
+
+<input id="name" placeholder="اسم الطفل">
+
+<input id="age" placeholder="العمر">
+
+<input id="phone" placeholder="رقم الهاتف">
+
+<button onclick="addChild()">إنشاء الهوية</button>
+
+<div id="result"></div>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDFRC-WJoOI356bhaRv3buE0zLp7VMd-fk",
+  authDomain: "mychildid2.firebaseapp.com",
+  projectId: "mychildid2",
+  storageBucket: "mychildid2.firebasestorage.app",
+  messagingSenderId: "1054323913483",
+  appId: "1:1054323913483:web:9278c01ab2e029e0a6e80e",
+  measurementId: "G-3M2QPNG3Q7"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+window.addChild = async function(){
+
+const name = document.getElementById("name").value;
+const age = document.getElementById("age").value;
+const phone = document.getElementById("phone").value;
+
+if(!name || !age || !phone){
+
+alert("المرجو ملء جميع الحقول");
+
+return;
+
+}
+
+const docRef = await addDoc(collection(db,"children"),{
+
+name:name,
+age:age,
+phone:phone,
+createdAt: Date.now()
+
+});
+
+const url = "https://mychildid-46495.web.app/child.html?token="+docRef.id;
+
+document.getElementById("result").innerHTML =
+"تم إنشاء الهوية<br><br>"+url+"<br><br><div id='qr'></div>";
+
+QRCode.toCanvas(document.getElementById("qr"), url);
+
+}
+
+</script>
+
+</body>
+</html>

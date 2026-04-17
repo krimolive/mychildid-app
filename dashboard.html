@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard | MyChildID</title>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+
+<style>
+/* 🌍 BODY */
+body{
+  margin:0;
+  font-family:'Segoe UI', Arial;
+  background:linear-gradient(135deg,#4CAF50,#2978D5);
+  direction:rtl;
+}
+
+/* 🔥 TOPBAR */
+.topbar{
+  position:fixed;
+  top:0;
+  right:0;
+  left:0;
+  height:60px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  background:white;
+  padding:0 25px;
+  box-shadow:0 2px 15px rgba(0,0,0,0.05);
+  z-index:1000;
+}
+
+.topbar .user{
+  font-weight:bold;
+  color:#2978D5;
+}
+
+.topbar button{
+  background:#E53935;
+  color:white;
+  border:none;
+  padding:8px 15px;
+  border-radius:8px;
+  cursor:pointer;
+  transition:0.3s;
+}
+
+.topbar button:hover{
+  opacity:0.8;
+}
+
+/* 🧱 LAYOUT */
+.dashboard{
+  display:flex;
+  margin-top:60px; /* باش ما يغطّيش topbar */
+}
+
+/* 📌 SIDEBAR */
+.sidebar{
+  width:230px;
+  min-height:100vh;
+  background:white;
+  box-shadow:2px 0 10px rgba(0,0,0,0.05);
+  padding-top:20px;
+}
+
+.sidebar h2{
+  text-align:center;
+  color:#2978D5;
+  margin-bottom:20px;
+}
+
+.sidebar a{
+  display:block;
+  padding:12px 20px;
+  text-decoration:none;
+  color:#333;
+  transition:0.3s;
+}
+
+.sidebar a:hover{
+  background:#f0f4ff;
+  color:#2978D5;
+  padding-right:25px;
+}
+
+/* 🧠 MAIN */
+.main{
+  flex:1;
+  padding:30px;
+}
+
+/* 🏷 TITLE */
+.title{
+  font-size:26px;
+  color:#2978D5;
+  margin-bottom:20px;
+  font-weight:bold;
+}
+
+/* ➕ ADD BUTTON */
+.add-btn{
+  background:linear-gradient(135deg,#4CAF50,#43a047);
+  color:white;
+  border:none;
+  padding:12px 20px;
+  border-radius:10px;
+  cursor:pointer;
+  margin-bottom:25px;
+  font-size:15px;
+  transition:0.3s;
+}
+
+.add-btn:hover{
+  transform:scale(1.05);
+}
+
+/* 📦 GRID */
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+  gap:20px;
+}
+
+/* 🧾 CARD */
+.card{
+  background:white;
+  padding:20px;
+  border-radius:18px;
+  box-shadow:0 8px 25px rgba(0,0,0,0.08);
+  text-align:center;
+  transition:0.3s;
+  position:relative;
+}
+
+.card:hover{
+  transform:translateY(-5px);
+  box-shadow:0 12px 30px rgba(0,0,0,0.15);
+}
+
+/* 👶 IMAGE */
+.card img{
+  width:85px;
+  height:85px;
+  border-radius:50%;
+  object-fit:cover;
+  border:3px solid #2978D5;
+  margin-bottom:10px;
+}
+
+/* 🧒 NAME */
+.name{
+  font-size:18px;
+  font-weight:bold;
+}
+
+/* 🎂 AGE */
+.age{
+  color:#777;
+  margin:5px 0;
+}
+
+/* 🔵 STATUS */
+.status{
+  margin:10px 0;
+  font-weight:bold;
+}
+
+/* 🔘 BUTTONS */
+.buttons{
+  display:flex;
+  justify-content:center;
+  gap:8px;
+  margin-top:10px;
+}
+
+/* 🔘 BTN */
+.btn{
+  border:none;
+  padding:7px 12px;
+  border-radius:8px;
+  cursor:pointer;
+  color:white;
+  font-size:13px;
+  transition:0.3s;
+}
+
+/* 🎨 COLORS */
+.view{ background:#2978D5; }
+.delete{ background:#E53935; }
+.activate{ background:#4CAF50; }
+
+.btn:hover{
+  opacity:0.85;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="topbar">
+  <div>👋 مرحباً: <span id="userEmail" class="user"></span></div>
+  <button onclick="logout()">تسجيل الخروج</button>
+</div>
+
+<div class="dashboard">
+
+<div class="sidebar">
+  <h2>MyChildID</h2>
+  <a href="#">🏠 الرئيسية</a>
+  <a href="register.html">➕ تسجيل طفل</a>
+  <a href="store.html">➕ MyChildID Store</a>
+  <a href="privacy.html">➕ MyChildID Privacy</a>
+</div>
+
+<div class="main">
+
+<div class="title">لوحة التحكم</div>
+
+<button class="add-btn" onclick="location.href='register.html'">
++ تسجيل طفل جديد
+</button>
+
+<div class="grid" id="childrenContainer">
+⏳ جاري التحميل...
+</div>
+
+</div>
+
+</div>
+
+<script type="module">
+window.openParent = function(id){
+  window.location.href = "parent.html?id=" + id;
+};
+
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+  getAuth,
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+  getFirestore,
+  collection,
+  getDocs,
+  deleteDoc,
+  doc,
+  query,
+  where,
+  updateDoc
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/// 🔥 CONFIG
+const firebaseConfig = {
+  apiKey: "AIzaSyDFRC-WJoOI356bhaRv3buE0zLp7VMd-fk",
+  authDomain: "mychildid2.firebaseapp.com",
+  projectId: "mychildid2",
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+let currentUserId = null;
+
+/// 🔐 AUTH
+let isChecking = true;
+
+onAuthStateChanged(auth, (user) => {
+
+  if (!isChecking) return;
+
+  isChecking = false;
+
+  if (!user) {
+    window.location.href = "login.html";
+    return;
+  }
+
+  document.getElementById("userEmail").textContent = user.email;
+
+  currentUserId = user.uid;
+
+  console.log("✅ logged:", user.email);
+
+  loadChildren();
+});
+
+/// 📥 LOAD CHILDREN
+async function loadChildren(){
+
+  const container = document.getElementById("childrenContainer");
+
+  container.innerHTML = "⏳ جاري التحميل...";
+
+  const q = query(
+    collection(db,"children"),
+    where("parentId","==",currentUserId)
+  );
+
+  const snap = await getDocs(q);
+
+  if(snap.empty){
+    container.innerHTML = "لا يوجد أطفال 👶";
+    return;
+  }
+
+  container.innerHTML = "";
+
+  snap.forEach(docSnap => {
+
+    const child = docSnap.data();
+
+    const now = Date.now();
+    const days = (now - (child.createdAt || now)) / (1000*60*60*24);
+
+    let status = "";
+    let color = "";
+
+    if(child.subscribed){
+      status="🟢 نشط"; color="green";
+    }else if(days <= 30){
+      status="🟡 تجريبي"; color="orange";
+    }else{
+      status="🔴 منتهي"; color="red";
+    }
+
+    const card = document.createElement("div");
+    card.className="card";
+
+    card.innerHTML = `
+
+      <img src="${child.photo || 'images/logo.png'}"
+           style="width:90px;height:90px;border-radius:50%;object-fit:cover">
+
+      <canvas id="qr-${docSnap.id}" style="margin:10px;"></canvas>
+
+      <div><b>${child.name}</b></div>
+      <div>${child.age} سنوات</div>
+      
+      <div style="color:${color}">${status}</div>
+
+      <div>
+        <button onclick="openParent('${docSnap.id}')">
+         🧭 تتبع
+        </button>
+        <button onclick="viewChild('${docSnap.id}')">👁</button>
+        <button onclick="deleteChild('${docSnap.id}')">🗑</button>
+        <button onclick="activate('${docSnap.id}')">⭐</button>
+
+      </div>
+    `;
+
+    container.appendChild(card);
+
+    /// 🔥 QR
+    const canvas = document.getElementById("qr-" + docSnap.id);
+
+    const link = "https://mychildid.web.app/child.html?token=" + docSnap.id;
+
+    QRCode.toCanvas(canvas, link, { width: 120 });
+
+  });
+
+}
+if (typeof QRCode !== "undefined") {
+  const canvas = document.getElementById("qr-" + docSnap.id);
+
+  if(canvas){
+    QRCode.toCanvas(canvas, "https://mychildid.web.app/child.html?token=" + docSnap.id);
+  }
+}
+/// 👁 VIEW
+window.viewChild = function(id){
+  window.location.href = "child.html?token=" + id;
+};
+
+/// 🗑 DELETE
+window.deleteChild = async function(id){
+
+  if(confirm("هل تريد حذف الطفل؟")){
+
+    await deleteDoc(doc(db,"children",id));
+
+    loadChildren();
+  }
+
+};
+
+/// ⭐ ACTIVATE
+window.activate = async function(id){
+
+  await updateDoc(doc(db,"children",id),{
+    subscribed:true
+  });
+
+  alert("تم التفعيل");
+  loadChildren();
+};
+
+/// 🚪 LOGOUT
+window.logout = async function(){
+  await signOut(auth);
+  window.location.href = "index.html";
+};
+
+</script>

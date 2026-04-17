@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyChildID Store</title>
+<head>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode/1.5.1/qrcode.min.js"></script>
+
+</head>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+<style>
+
+body {
+  font-family: 'Segoe UI', sans-serif;
+  background: linear-gradient(135deg,#4CAF50,#2978D5);
+  margin:0;
+  direction:rtl;
+}
+
+/* 🔥 HEADER */
+header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:15px 25px;
+  color:white;
+  font-size:20px;
+  font-weight:bold;
+}
+
+/* 🔙 زر الرجوع */
+.back-btn{
+  background:white;
+  color:#2978D5;
+  border:none;
+  padding:8px 15px;
+  border-radius:10px;
+  cursor:pointer;
+  font-weight:bold;
+  transition:0.3s;
+}
+
+.back-btn:hover{
+  background:#eee;
+}
+
+/* 🔥 CONTAINER */
+.container {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+  gap:25px;
+  padding:25px;
+}
+
+/* 🔥 CARD */
+.card {
+  background:white;
+  border-radius:20px;
+  padding:15px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.1);
+  transition:0.3s;
+  text-align:center;
+}
+
+.card:hover {
+  transform:translateY(-6px);
+}
+
+/* 🔥 IMAGE */
+.card img {
+  width:100%;
+  height:170px;
+  object-fit:cover;
+  border-radius:15px;
+}
+
+/* 🔥 QR */
+.qr-canvas {
+  margin-top:10px;
+  border-radius:12px;
+  background:#fff;
+  padding:6px;
+}
+
+/* 🔥 INPUT */
+input, select {
+  width:100%;
+  margin-top:8px;
+  padding:10px;
+  border-radius:10px;
+  border:1px solid #ddd;
+  font-size:14px;
+}
+
+/* 🔥 BUTTON */
+button {
+  width:100%;
+  margin-top:10px;
+  padding:12px;
+  border-radius:12px;
+  border:none;
+  font-size:15px;
+  cursor:pointer;
+  transition:0.3s;
+}
+
+/* 🛒 زر الطلب */
+.order {
+  background:linear-gradient(135deg,#4CAF50,#2978D5);
+  color:white;
+}
+
+.order:hover {
+  transform:scale(1.03);
+}
+
+/* 💰 PRICE */
+.price {
+  color:#27ae60;
+  font-weight:bold;
+  margin:5px 0;
+  font-size:18px;
+}
+
+/* 🔥 FOOTER */
+footer {
+  text-align:center;
+  padding:15px;
+  color:white;
+  opacity:0.8;
+}
+</style>
+</head>
+<body>
+
+<button class="back-btn" onclick="goDashboard()">
+⬅ رجوع
+</button>
+
+<header>🛒 MyChildID Store</header>
+<div class="container" id="products"></div>
+<footer>© MyChildID 2026</footer>
+
+<script>
+
+// token من الرابط
+const params = new URLSearchParams(window.location.search);
+const token = params.get("token") || "";
+
+if(!token){
+  alert("⚠️ ملاحظة : يجب التسجيل اولا للحصول على رابط qr الخاص بالطفل ");
+}
+
+const childLink = "https://mychildid.web.app/child.html?token=" + token;
+
+// المنتجات
+const products = [
+  {id:1,name:"قميص الهوية الرقمية",price:120,img:"images/mycheldQR.png",sizes:["S","M","L","XL"]},
+  {id:2,name:"سوار الهوية",price:150,img:"images/3.png",sizes:["صغير","متوسط","كبير"]},
+  {id:3,name:"بطاقة معلقة",price:100,img:"images/5.png",sizes:["واحد"]}
+ 
+
+
+];
+
+const container = document.getElementById("products");
+
+// عرض المنتجات
+products.forEach(p=>{
+
+  const card = document.createElement("div");
+  card.className="card";
+
+  card.innerHTML = `
+    <img src="${p.img}">
+    
+    <canvas class="qr-canvas" id="qr-${p.id}" width="150" height="150"></canvas>
+
+    <h3>${p.name}</h3>
+    <div class="price">${p.price} درهم</div>
+
+    <input id="name-${p.id}" placeholder="اسم الطفل">
+
+    <select id="size-${p.id}">
+      ${p.sizes.map(s=>`<option>${s}</option>`).join('')}
+    </select>
+
+    <button class="order" onclick="order(${p.id})">
+      🛒 اطلب الآن
+    </button>
+  `;
+
+  container.appendChild(card);
+
+  const canvas = document.getElementById("qr-"+p.id);
+
+  function drawQR() {
+
+    const nameInput = document.getElementById("name-"+p.id).value || "طفل";
+
+    QRCode.toCanvas(canvas, childLink, {
+      width:150,
+      margin:1,
+      color:{
+        dark:"#000",
+        light:"#fff"
+      }
+    }, function(err){
+
+      if(err){ console.error(err); return; }
+
+      const ctx = canvas.getContext("2d");
+
+      // 🔥 LOGO
+      const logo = new Image();
+      logo.src = "images/logo.png";
+
+      logo.onload = function(){
+        const size = 35;
+        const x = (canvas.width - size)/2;
+        const y = (canvas.height - size)/2;
+
+        ctx.drawImage(logo, x, y, size, size);
+
+        // 🔥 NAME
+        ctx.fillStyle = "#333";
+        ctx.font = "bold 14px Arial";
+        ctx.textAlign = "center";
+
+        ctx.fillText(nameInput, canvas.width/2, canvas.height - 5);
+      }
+    });
+  }
+
+  document.getElementById("name-"+p.id)
+    .addEventListener("input", drawQR);
+
+  drawQR();
+
+});
+
+// 🛒 الطلب
+function order(id){
+
+  const name = document.getElementById("name-"+id).value;
+  const size = document.getElementById("size-"+id).value;
+
+  if(!name){
+    alert("⚠️ أدخل اسم الطفل");
+    return;
+  }
+
+  const phone="212725518787";
+
+  const msg =
+`🛒 طلب جديد
+
+👶 الاسم: ${name}
+📏 المقاس: ${size}
+
+🔗 رابط QR:
+${childLink}
+
+📌 قم بطباعة QR على المنتج`;
+
+  window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(msg));
+}
+
+function goDashboard(){
+  window.location.href = "dashboard.html";
+}
+</script>
+</body>
+</html>

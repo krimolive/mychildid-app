@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ar">
+
+<head>
+
+<meta charset="UTF-8">
+<title>هوية الطفل الرقمية</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+<style>
+
+body{
+font-family:Arial;
+background:#eef2f7;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+margin:0;
+}
+
+.card{
+background:white;
+width:360px;
+padding:25px;
+border-radius:20px;
+box-shadow:0 10px 25px rgba(0,0,0,0.15);
+text-align:center;
+}
+
+.logo-container{
+display:flex;
+align-items:center;
+justify-content:center;
+gap:10px;
+margin-bottom:15px;
+direction:ltr;
+}
+
+.logo-img{
+width:40px;
+height:40px;
+object-fit:contain;
+}
+
+.logo-text{
+font-size:24px;
+font-weight:bold;
+color:#2978D5;
+}
+
+.avatar{
+width:120px;
+height:120px;
+border-radius:50%;
+object-fit:cover;
+border:4px solid #2978D5;
+margin-bottom:10px;
+}
+
+.info{
+margin:5px;
+color:#555;
+}
+
+button{
+width:100%;
+padding:12px;
+border:none;
+border-radius:10px;
+margin-top:10px;
+font-size:15px;
+cursor:pointer;
+}
+
+.call{
+background:#28a745;
+color:white;
+}
+
+.whatsapp{
+background:#25D366;
+color:white;
+}
+
+#map{
+width:100%;
+height:220px;
+border-radius:10px;
+margin-top:15px;
+}
+
+.footer{
+margin-top:10px;
+font-size:12px;
+color:#888;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="card">
+
+<div class="logo-container">
+
+<img src="images/logo.png" class="logo-img">
+
+<span class="logo-text">
+MyChild<span style="color:#4CAF50;">ID</span>
+</span>
+
+</div>
+
+<img id="photo" class="avatar">
+
+<h3 id="name"></h3>
+
+<div class="info">
+العمر: <span id="age"></span>
+</div>
+
+<div id="map"></div>
+
+<button id="callBtn" class="call">
+📞 اتصال بولي الأمر
+</button>
+
+<button id="waBtn" class="whatsapp">
+💬 WhatsApp
+</button>
+<button id="openAppBtn" style="background:#2978D5;color:white;">
+📱 فتح في التطبيق
+</button>
+
+
+<div class="footer">
+شكراً لك على المساعدة، سيتم إرسال الموقع تلقائياً لولي الأمر
+</div>
+
+</div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script type="module">
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+getFirestore,
+doc,
+getDoc,
+collection,
+addDoc
+}
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDFRC-WJoOI356bhaRv3buE0zLp7VMd-fk",
+  authDomain: "mychildid2.firebaseapp.com",
+  projectId: "mychildid2",
+  storageBucket: "mychildid2.firebasestorage.app",
+  messagingSenderId: "1054323913483",
+  appId: "1:1054323913483:web:9278c01ab2e029e0a6e80e",
+  measurementId: "G-3M2QPNG3Q7"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const params = new URLSearchParams(window.location.search);
+const token = params.get("token");
+
+let parentPhone="";
+let mapLink="";
+
+async function loadChild(){
+
+if(!token || token.length < 10){
+  document.body.innerHTML = "رابط غير صالح";
+  return;
+}
+const ref = doc(db, "children", token);
+
+const snap = await getDoc(ref);
+
+if(snap.exists()){
+
+const data = snap.data();
+console.log("DATA:", data);
+/* التحقق من مدة 30 يوم */
+
+const now = Date.now();
+const createdAt = data.createdAt || now;
+const days = (now - createdAt) / (1000*60*60*24);
+
+/* إذا انتهت المدة */
+
+
+
+/* عرض بيانات الطفل */
+
+document.getElementById("name").innerText = data.name || "";
+document.getElementById("age").innerText = data.age || "";
+document.getElementById("photo").src = data.photo || "";
+
+parentPhone = data.phone || "";
+
+document.getElementById("callBtn").onclick = function () {
+  if(parentPhone){
+    window.open("tel:" + parentPhone, "_self");
+  } else {
+    alert("رقم ولي الأمر غير متوفر");
+  }
+};
+
+document.getElementById("waBtn").onclick = function () {
+  if(parentPhone){
+    window.open("https://wa.me/" + parentPhone, "_blank");
+  } else {
+    alert("رقم ولي الأمر غير متوفر");
+  }
+};
+
+document.getElementById("openAppBtn").onclick = function () {
+  const appLink = "mychildid://child?token=" + token;
+
+  window.location.href = appLink;
+
+  setTimeout(function () {
+    window.location.href =
+      "https://play.google.com/store/apps/details?id=com.example.mychildid";
+  }, 2000);
+};
+
+getLocation();
+
+}else{
+
+document.body.innerHTML="الطفل غير موجود";
+
+}
+
+}
+/* الحصول على الموقع */
+
+function getLocation(){
+
+if(navigator.geolocation){
+
+navigator.geolocation.getCurrentPosition(
+
+function(position){
+saveLocation(position);
+},
+
+function(){
+console.log("لم يتم السماح بالموقع");
+}
+
+);
+
+}
+
+}
+
+/* حفظ الموقع */
+
+function saveLocation(position){
+
+const lat = position.coords.latitude;
+const lng = position.coords.longitude;
+
+mapLink = "https://www.google.com/maps?q="+lat+","+lng;
+
+const map = L.map('map').setView([lat,lng],15);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+maxZoom:19
+}).addTo(map);
+
+L.marker([lat,lng]).addTo(map)
+.bindPopup("📍 موقع الشخص الذي مسح QR")
+.openPopup();
+
+addDoc(collection(db,"locations"),{
+
+token:token,
+latitude:lat,
+longitude:lng,
+date:new Date()
+
+});
+
+/* إرسال الموقع تلقائياً */
+
+const message =
+"🚨 تم العثور على طفلك\n\n"+
+"📍 الموقع:\n"+mapLink;
+
+const waLink =
+"https://wa.me/"+parentPhone+"?text="+encodeURIComponent(message);
+
+setTimeout(function(){
+
+window.location.href = waLink;
+
+},3000);
+
+}
+
+loadChild();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ar">
+
+<head>
+<meta charset="UTF-8">
+<title>لوحة ولي الأمر</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+<style>
+
+body{
+  font-family:'Segoe UI', Arial;
+  margin:0;
+  background:linear-gradient(135deg,#4CAF50,#2978D5);
+  direction:rtl;
+}
+
+/* 🔥 HEADER */
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:15px 25px;
+  color:white;
+  font-size:20px;
+  font-weight:bold;
+}
+
+/* 🔙 زر الرجوع */
+.back-btn{
+  background:white;
+  color:#2978D5;
+  border:none;
+  padding:8px 15px;
+  border-radius:10px;
+  cursor:pointer;
+  font-weight:bold;
+}
+
+/* 🔥 LAYOUT */
+.container{
+  display:flex;
+  gap:20px;
+  padding:20px;
+}
+
+/* 🧭 MAP */
+.map-box{
+  flex:2;
+  background:white;
+  border-radius:20px;
+  padding:10px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.1);
+}
+
+#map{
+  height:500px;
+  border-radius:15px;
+}
+
+/* 👶 INFO */
+.info-box{
+  flex:1;
+  background:white;
+  border-radius:20px;
+  padding:20px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.1);
+  text-align:center;
+}
+
+/* 🔥 NAME */
+#childName{
+  color:#2978D5;
+  margin-bottom:10px;
+}
+
+/* 🔥 TEXT */
+.info-box p{
+  color:#555;
+  margin:8px 0;
+}
+
+/* 🔘 BUTTONS */
+.buttons{
+  margin-top:15px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+button{
+  padding:12px;
+  border:none;
+  border-radius:12px;
+  cursor:pointer;
+  font-size:15px;
+  transition:0.3s;
+}
+
+.call{
+  background:#28a745;
+  color:white;
+}
+
+.whatsapp{
+  background:#25D366;
+  color:white;
+}
+
+.route{
+  background:#ff9800;
+  color:white;
+}
+
+button:hover{
+  transform:scale(1.03);
+}
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<button class="back-btn" onclick="goDashboard()">⬅ رجوع</button>
+
+<div>📍 تتبع الطفل</div>
+
+</header>
+
+<div class="container">
+
+  <!-- 🧭 الخريطة -->
+  <div class="map-box">
+    <div id="map"></div>
+  </div>
+
+  <!-- 👶 المعلومات -->
+  <div class="info-box">
+
+    <h2 id="childName">⏳ جاري التحميل...</h2>
+
+    <p>العمر: <span id="childAge"></span></p>
+    <p>الهاتف: <span id="childPhone"></span></p>
+
+    <div class="buttons">
+
+      <button class="call" onclick="callParent()">📞 اتصال</button>
+
+      <button class="whatsapp" onclick="whatsappParent()">💬 WhatsApp</button>
+
+      <button class="route" onclick="toggleRoute()">🧭 إظهار / إخفاء المسار</button>
+
+    </div>
+
+  </div>
+
+
+<div id="map"></div>
+
+</div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script type="module">
+
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  collection,
+  query,
+  where,
+  onSnapshot,
+  orderBy
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+import {
+  getAuth,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+/// 🔥 CONFIG
+const firebaseConfig = {
+  apiKey: "AIzaSyDFRC-WJoOI356bhaRv3buE0zLp7VMd-fk",
+  authDomain: "mychildid2.firebaseapp.com",
+  projectId: "mychildid2",
+  storageBucket: "mychildid2.appspot.com"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+/// 🔐 حماية الصفحة
+onAuthStateChanged(auth, (user) => {
+  if (!user) {
+    window.location.href = "login.html";
+  }
+});
+
+/// 🔥 TOKEN
+const params = new URLSearchParams(window.location.search);
+const childId = params.get("id");
+
+if (!childId) {
+  document.body.innerHTML = "<h2 style='color:red'>رابط غير صحيح ❌</h2>";
+  throw new Error("Missing ID");
+}
+
+let phoneNumber = "";
+let routeLine = null;
+let routeVisible = true;
+let locations = [];
+let markers = [];
+
+/// 🔥 تحميل بيانات الطفل
+async function loadChild(){
+
+  document.getElementById("childName").innerText = "⏳ جاري التحميل...";
+
+  const docRef = doc(db,"children",childId);
+  const snap = await getDoc(docRef);
+
+  if(snap.exists()){
+
+    const data = snap.data();
+
+    document.getElementById("childName").innerText = data.name + " 👶";
+    document.getElementById("childAge").innerText = data.age;
+    document.getElementById("childPhone").innerText = data.phone;
+
+    phoneNumber = data.phone;
+
+  } else {
+    document.getElementById("childName").innerText = "غير موجود ❌";
+  }
+}
+
+/// 📞 اتصال
+window.callParent = function(){
+  window.location.href = "tel:" + phoneNumber;
+};
+
+/// 💬 WhatsApp (مصلح)
+window.whatsappParent = function(){
+
+  let phone = phoneNumber;
+
+  phone = phone.replace("+", "");
+
+  if(phone.startsWith("0")){
+    phone = "212" + phone.substring(1);
+  }
+
+  window.open("https://wa.me/" + phone, "_blank");
+};
+
+/// 🗺️ MAP
+const map = L.map('map').setView([31.7917,-7.0926],6);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  maxZoom:19
+}).addTo(map);
+
+/// 🔥 REALTIME TRACKING
+const q = query(
+  collection(db,"locations"),
+  where("token","==",childId),
+  orderBy("date","asc")
+);
+
+onSnapshot(q,(snapshot)=>{
+
+  locations = [];
+
+  /// 🧹 حذف markers فقط
+  markers.forEach(m => map.removeLayer(m));
+  markers = [];
+
+  if(routeLine){
+    map.removeLayer(routeLine);
+  }
+
+  snapshot.forEach((docu)=>{
+
+    const data = docu.data();
+
+    const lat = data.latitude;
+    const lng = data.longitude;
+
+    locations.push([lat,lng]);
+
+    const date = data.date?.seconds
+      ? new Date(data.date.seconds * 1000)
+      : new Date();
+
+    const marker = L.marker([lat,lng]).addTo(map);
+
+    marker.bindPopup(`
+📍 موقع مسجل<br>
+🕒 ${date.toLocaleString()}
+    `);
+
+    markers.push(marker);
+
+  });
+
+  /// رسم المسار
+  if(locations.length > 1){
+
+    routeLine = L.polyline(locations,{
+      color:"red",
+      weight:4
+    }).addTo(map);
+
+  }
+
+  /// تحريك الكاميرا
+  if(locations.length > 0){
+    const last = locations[locations.length - 1];
+    map.flyTo(last,17);
+  }
+
+});
+
+/// 🔁 toggle route
+window.toggleRoute = function(){
+
+  if(routeLine){
+    if(routeVisible){
+      map.removeLayer(routeLine);
+      routeVisible = false;
+    } else {
+      routeLine.addTo(map);
+      routeVisible = true;
+    }
+  }
+
+};
+
+function goDashboard(){
+  window.location.href = "dashboard.html";
+}
+
+/// 🚀 start
+loadChild();
+
+</script>

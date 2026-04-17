@@ -1,0 +1,326 @@
+
+<html lang="ar">
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+
+<head>
+
+<meta charset="UTF-8">
+<title>تسجيل طفل</title>
+
+<style>
+
+body{
+  margin:0;
+  font-family:'Segoe UI', Arial;
+  background:linear-gradient(135deg,#4CAF50,#2978D5);
+  direction:rtl;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+}
+
+/* 🔥 Container */
+.wrapper{
+  width:100%;
+  max-width:400px;
+  padding:20px;
+}
+
+/* 🔥 الشعار */
+.logo-container{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  margin-bottom:25px;
+  direction:ltr;
+}
+
+.logo-img{
+  width:50px;
+  height:50px;
+}
+
+.logo-text{
+  font-size:26px;
+  font-weight:bold;
+  color:white;
+}
+
+/* 🔥 Card */
+.card{
+  background:white;
+  padding:30px 25px;
+  border-radius:20px;
+  box-shadow:0 15px 40px rgba(0,0,0,0.15);
+  animation:fadeIn 0.5s ease;
+}
+
+/* 🔥 Title */
+h2{
+  text-align:center;
+  color:#2978D5;
+  margin-bottom:20px;
+}
+
+/* 🔥 Inputs */
+.input-group{
+  position:relative;
+  margin-bottom:15px;
+}
+
+input{
+  width:100%;
+  padding:12px;
+  border-radius:10px;
+  border:1px solid #ddd;
+  font-size:14px;
+  transition:0.3s;
+}
+
+input:focus{
+  border-color:#4CAF50;
+  outline:none;
+  box-shadow:0 0 5px rgba(76,175,80,0.3);
+}
+
+/* 🔥 Upload */
+input[type="file"]{
+  background:#f7f7f7;
+}
+
+/* 🔥 Button */
+button{
+  width:100%;
+  padding:14px;
+  margin-top:10px;
+  border:none;
+  background:linear-gradient(135deg,#4CAF50,#2978D5);
+  color:white;
+  border-radius:12px;
+  font-size:16px;
+  cursor:pointer;
+  transition:0.3s;
+}
+
+button:hover{
+  transform:translateY(-2px);
+  box-shadow:0 8px 20px rgba(0,0,0,0.15);
+}
+
+/* 🔥 Success */
+.success{
+  margin-top:20px;
+  text-align:center;
+  animation:fadeIn 0.4s ease;
+}
+
+/* 🔥 Animation */
+@keyframes fadeIn{
+  from{opacity:0;transform:translateY(10px);}
+  to{opacity:1;transform:translateY(0);}
+}
+</style>
+
+</head>
+
+<div class="wrapper">
+
+  <div class="logo-container">
+    <img src="images/logo.png" class="logo-img">
+    <span class="logo-text">
+      MyChild<span style="color:#4CAF50;">ID</span>
+    </span>
+  </div>
+
+  <div class="card">
+
+    <h2>تسجيل طفل</h2>
+
+    <div class="input-group">
+      <input id="name" placeholder="اسم الطفل">
+    </div>
+
+    <div class="input-group">
+      <input id="age" placeholder="العمر">
+    </div>
+
+    <div class="input-group">
+      <input id="phone" placeholder="رقم هاتف ولي الأمر">
+    </div>
+
+    <div class="input-group">
+      <input type="file" id="photo" accept="image/*">
+    </div>
+
+    <button id="registerBtn">تسجيل الطفل</button>
+
+    <div id="result" class="success"></div>
+
+  </div>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore,
+  collection,
+  addDoc
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+import {
+  getAuth,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+/// 🔥 CONFIG
+const firebaseConfig = {
+  apiKey: "AIzaSyDFRC-WJoOI356bhaRv3buE0zLp7VMd-fk",
+  authDomain: "mychildid2.firebaseapp.com",
+  projectId: "mychildid2",
+  storageBucket: "mychildid2.appspot.com"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+let currentUser = null;
+
+/// 🔐 Auth
+onAuthStateChanged(auth, (user) => {
+  currentUser = user;
+});
+
+/// 🚀 REGISTER FUNCTION
+async function registerChild() {
+
+  const btn = document.getElementById("registerBtn");
+  btn.innerText = "⏳ جاري التسجيل...";
+  btn.disabled = true;
+
+  let name = document.getElementById("name").value.trim();
+  let age = document.getElementById("age").value.trim();
+  let phone = document.getElementById("phone").value.trim();
+  let photoFile = document.getElementById("photo").files[0];
+
+  if (!name || !age || !phone) {
+    alert("يرجى ملء جميع الحقول");
+    btn.innerText = "تسجيل الطفل";
+    btn.disabled = false;
+    return;
+  }
+
+  if (!currentUser) {
+    alert("⏳ انتظر تسجيل الدخول...");
+    btn.innerText = "تسجيل الطفل";
+    btn.disabled = false;
+    return;
+  }
+
+  try {
+
+    let photoURL = "images/logo.png"; // 👈 LOGO افتراضي
+
+    // 🔥 إذا المستخدم اختار صورة
+    if (photoFile) {
+      const imageRef = ref(storage, "children/" + Date.now());
+      await uploadBytes(imageRef, photoFile);
+      photoURL = await getDownloadURL(imageRef);
+    }
+
+    const docRef = await addDoc(collection(db, "children"), {
+      name:name,
+      age:age,
+      phone: phone,
+      photo:  "images/logo.png",
+      parentId: currentUser.uid,
+      createdAt: Date.now()
+    
+    });
+
+    let token = docRef.id;
+
+    let url = `https://mychildid.web.app/child.html?token=${token}`;
+
+    let qr = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
+
+    document.getElementById("result").innerHTML = `
+      <div style="text-align:center">
+        <p style="color:green;font-weight:bold">
+          تم تسجيل الطفل بنجاح ✅
+        </p>
+         <canvas id="qrCanvas"></canvas>
+
+        <br>
+       
+         <img src="${qr}" style="margin:15px;border-radius:10px">
+
+        <br>
+        
+         <button onclick="goStore('${token}')">
+           🛒 الذهاب للمتجر
+           </button>
+
+        <a href="${url}" target="_blank">عرض صفحة الطفل</a>
+      </div>
+    `;
+     const canvas = document.getElementById("qrCanvas");
+
+    if (typeof QRCode !== "undefined" && canvas) {
+
+      QRCode.toCanvas(canvas, url, { width: 200 }, function(err){
+
+        if(err) return console.error(err);
+
+        const ctx = canvas.getContext("2d");
+
+        const logo = new Image();
+        logo.src = "images/logo.png";
+
+        logo.onload = function(){
+          const size = 50;
+          const x = (canvas.width - size)/2;
+          const y = (canvas.height - size)/2;
+
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(x-5,y-5,size+10,size+10);
+
+          ctx.drawImage(logo,x,y,size,size);
+        };
+
+      });
+
+    }
+  } catch (e) {
+    console.error(e);
+    alert(e.message);
+  }
+
+  btn.innerText = "تسجيل الطفل";
+  btn.disabled = false;
+}
+
+/// 🔗 زر المتجر
+window.goStore = function(token){
+  window.location.href = "store.html?token=" + token;
+
+};
+window.addEventListener("DOMContentLoaded", () => {
+
+  const btn = document.getElementById("registerBtn");
+
+  if (!btn) {
+    console.error("❌ زر غير موجود");
+    return;
+  }
+
+  btn.addEventListener("click", registerChild);
+
+});
+
+</script>

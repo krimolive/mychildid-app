@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyChildID</title>
+
+<style>
+
+body{
+  font-family:'Segoe UI',sans-serif;
+  margin:0;
+  direction:rtl;
+  background:#f4f6f9;
+}
+
+/* 🔥 HEADER */
+header{
+  background:linear-gradient(135deg,#2978D5,#4CAF50);
+  color:white;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:15px 40px;
+}
+
+.logo-container{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+.logo-img{
+  width:40px;
+}
+
+.logo-text{
+  font-size:22px;
+  font-weight:bold;
+}
+
+/* 🔥 NAV */
+nav a{
+  color:white;
+  margin-left:20px;
+  text-decoration:none;
+  font-size:15px;
+}
+
+/* 🔥 HERO */
+.hero{
+  text-align:center;
+  padding:90px 20px;
+  background:white;
+}
+
+.hero h1{
+  font-size:42px;
+  color:#2978D5;
+}
+
+.hero p{
+  font-size:20px;
+  color:#555;
+  margin-top:10px;
+}
+
+.hero button{
+  margin:15px;
+  padding:14px 30px;
+  font-size:16px;
+  border:none;
+  border-radius:12px;
+  cursor:pointer;
+  transition:0.3s;
+}
+
+.btn-primary{
+  background:#2978D5;
+  color:white;
+}
+
+.btn-primary:hover{
+  background:#1f5fb5;
+}
+
+.btn-secondary{
+  background:#4CAF50;
+  color:white;
+}
+
+.btn-secondary:hover{
+  background:#3b9e42;
+}
+
+/* 🔥 VIDEO SECTION */
+.video-section{
+  padding:80px 20px;
+  text-align:center;
+}
+
+.video-box{
+  max-width:800px;
+  margin:auto;
+  background:white;
+  padding:20px;
+  border-radius:20px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.1);
+}
+
+video{
+  width:100%;
+  border-radius:15px;
+}
+
+/* 🔥 STEPS */
+.steps{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:25px;
+  padding:70px 20px;
+}
+
+.step{
+  background:white;
+  width:260px;
+  padding:25px;
+  border-radius:18px;
+  box-shadow:0 8px 25px rgba(0,0,0,0.08);
+  text-align:center;
+  transition:0.3s;
+}
+
+.step:hover{
+  transform:translateY(-5px);
+}
+
+.step h3{
+  color:#2978D5;
+  font-size:28px;
+}
+
+/* 🔥 FOOTER */
+footer{
+  background:#eee;
+  text-align:center;
+  padding:20px;
+  color:#777;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<div class="logo-container">
+<img src="images/logo.png" class="logo-img">
+<span class="logo-text">MyChild<span style="color:#fff;">ID</span></span>
+</div>
+
+<nav>
+<a href="login.html">تسجيل الدخول</a>
+</nav>
+
+</header>
+
+<!-- 🔥 HERO -->
+<section class="hero">
+
+<h1>هوية رقمية لحماية طفلك</h1>
+
+<p>
+إذا ضاع طفلك يمكن لأي شخص مسح QR والتواصل معك فوراً
+</p>
+
+<button class="btn-secondary" onclick="location.href='login.html'">
+🔐 تسجيل الدخول
+</button>
+
+</section>
+
+<!-- 🎬 VIDEO -->
+<section class="video-section">
+
+<h2 style="color:#2978D5;">كيف يعمل MyChildID</h2>
+
+<div style="max-width:800px;margin:auto">
+  <video controls width="100%" style="border-radius:15px;box-shadow:0 10px 25px rgba(0,0,0,0.2)">
+    <source src="/video/mychildid_story.mp4" type="video/mp4">
+  </video>
+</div>
+
+</section>
+
+<!-- 🔥 STEPS -->
+<section class="steps">
+
+<div class="step">
+<h3>1</h3>
+<p>سجل طفلك في المنصة</p>
+</div>
+
+<div class="step">
+<h3>2</h3>
+<p>اطلب منتج MyChildID مع QR</p>
+</div>
+
+<div class="step">
+<h3>3</h3>
+<p>في حال الضياع يتم مسح الكود والتواصل معك فوراً</p>
+</div>
+
+</section>
+
+<footer>
+© 2026 MyChildID
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>بطاقة الطفل</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#eee;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+margin:0;
+}
+
+.card{
+
+width:350px;
+background:white;
+padding:20px;
+border-radius:15px;
+box-shadow:0 5px 15px rgba(0,0,0,0.2);
+text-align:center;
+
+}
+
+.photo{
+width:120px;
+height:120px;
+border-radius:50%;
+object-fit:cover;
+margin-bottom:10px;
+}
+
+.name{
+font-size:22px;
+font-weight:bold;
+}
+
+.age{
+color:#555;
+margin-bottom:10px;
+}
+
+.phone{
+margin-bottom:10px;
+}
+
+#qrcode{
+margin-top:10px;
+}
+
+.print-btn{
+margin-top:15px;
+padding:10px 15px;
+background:#007bff;
+color:white;
+border:none;
+border-radius:8px;
+cursor:pointer;
+}
+
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+
+</head>
+
+<body>
+
+<div class="card">
+
+<h2>بطاقة الطفل</h2>
+
+<img id="photo" class="photo">
+
+<div id="name" class="name"></div>
+<div id="age" class="age"></div>
+<div id="phone" class="phone"></div>
+
+<div id="qrcode"></div>
+
+<button class="print-btn" onclick="window.print()">طباعة البطاقة</button>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDFRC-WJoOI356bhaRv3buE0zLp7VMd-fk",
+  authDomain: "mychildid2.firebaseapp.com",
+  projectId: "mychildid2",
+  storageBucket: "mychildid2.firebasestorage.app",
+  messagingSenderId: "1054323913483",
+  appId: "1:1054323913483:web:9278c01ab2e029e0a6e80e",
+  measurementId: "G-3M2QPNG3Q7"
+};
+
+const app=initializeApp(firebaseConfig);
+const db=getFirestore(app);
+
+const params=new URLSearchParams(window.location.search);
+const token=params.get("token");
+
+async function loadChild(){
+
+const ref=doc(db,"children",token);
+const snap=await getDoc(ref);
+
+if(snap.exists()){
+
+const data=snap.data();
+
+document.getElementById("name").innerHTML=data.name;
+document.getElementById("age").innerHTML="العمر: "+data.age;
+document.getElementById("phone").innerHTML="ولي الأمر: "+data.phone;
+
+if(data.photo){
+document.getElementById("photo").src=data.photo;
+}
+
+const url="https://mychildid.web.app/child.html?token="+token;
+
+QRCode.toCanvas(document.getElementById("qrcode"),url);
+
+}
+
+}
+
+loadChild();
+
+</script>
+
+</body>
+</html>

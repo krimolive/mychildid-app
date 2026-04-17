@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ar">
+
+<head>
+
+<meta charset="UTF-8">
+<title>MyChildID Admin</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+<style>
+
+body{
+font-family:Arial;
+margin:0;
+background:#f4f6f9;
+}
+
+header{
+background:#222;
+color:white;
+padding:15px;
+text-align:center;
+font-size:22px;
+}
+
+.stats{
+display:flex;
+gap:15px;
+padding:20px;
+flex-wrap:wrap;
+}
+
+.stat{
+background:white;
+padding:20px;
+border-radius:10px;
+flex:1;
+text-align:center;
+box-shadow:0 5px 10px rgba(0,0,0,0.1);
+min-width:150px;
+}
+
+.container{
+display:flex;
+height:80vh;
+}
+
+.left{
+width:40%;
+background:white;
+overflow:auto;
+padding:20px;
+}
+
+.right{
+width:60%;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+}
+
+th,td{
+padding:10px;
+border-bottom:1px solid #ddd;
+text-align:center;
+}
+
+button{
+padding:6px 10px;
+border:none;
+border-radius:6px;
+cursor:pointer;
+color:white;
+}
+
+.print{background:#28a745;}
+.subscribe{background:orange;}
+
+#map{
+width:100%;
+height:100%;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>لوحة إدارة MyChildID</header>
+
+<div class="stats">
+
+<div class="stat"><h2 id="childrenCount">0</h2>الأطفال</div>
+<div class="stat"><h2 id="ordersCount">0</h2>الطلبات</div>
+<div class="stat"><h2 id="scansCount">0</h2>المسحات</div>
+
+<div class="stat"><h2 id="revenue">0</h2>💰 الأرباح</div>
+<div class="stat"><h2 id="todayRevenue">0</h2>📅 اليوم</div>
+<div class="stat"><h2 id="monthRevenue">0</h2>📆 الشهر</div>
+<div class="stat"><h2 id="subscriptions">0</h2>📊 الاشتراكات</div>
+
+</div>
+
+<div class="container">
+
+<div class="left">
+
+<h3>طلبات القمصان</h3>
+
+<table>
+<thead>
+<tr>
+<th>الطفل</th>
+<th>الهاتف</th>
+<th>الحالة</th>
+<th>إجراء</th>
+</tr>
+</thead>
+
+<tbody id="ordersTable"></tbody>
+
+</table>
+
+</div>
+
+<div class="right">
+<div id="map"></div>
+</div>
+
+</div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script type="module">
+import { addDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+getAuth,
+signInWithEmailAndPassword,
+onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+getFirestore,
+collection,
+getDocs,
+updateDoc,
+doc,
+addDoc
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDFRC-WJoOI356bhaRv3buE0zLp7VMd-fk",
+  authDomain: "mychildid2.firebaseapp.com",
+  projectId: "mychildid2",
+  storageBucket: "mychildid2.firebasestorage.app",
+  messagingSenderId: "1054323913483",
+  appId: "1:1054323913483:web:9278c01ab2e029e0a6e80e",
+  measurementId: "G-3M2QPNG3Q7"
+};
+
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+// 🔐 حماية
+signInWithEmailAndPassword(auth,"abdelkrimlife4@gmail.com","ABDELKRIM@@");
+onAuthStateChanged(auth,(user)=>{
+if(!user){document.body.innerHTML="🚫 غير مسموح";}
+});
+
+// 🗺️ خريطة
+const map=L.map('map').setView([31.7,-7.09],6);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+// 📊 الإحصائيات
+async function loadStats(){
+
+const children=await getDocs(collection(db,"children"));
+document.getElementById("childrenCount").innerText=children.size;
+
+const orders=await getDocs(collection(db,"orders"));
+document.getElementById("ordersCount").innerText=orders.size;
+
+const scans=await getDocs(collection(db,"locations"));
+document.getElementById("scansCount").innerText=scans.size;
+
+// 💰 الأرباح
+const payments=await getDocs(collection(db,"payments"));
+
+let total=0;
+let today=0;
+let month=0;
+
+const now=new Date();
+
+payments.forEach(docu=>{
+const data=docu.data();
+total+=data.amount;
+
+const date=new Date(data.date);
+
+if(date.toDateString()===now.toDateString()){
+today+=data.amount;
+}
+
+if(date.getMonth()===now.getMonth()){
+month+=data.amount;
+}
+
+});
+
+document.getElementById("revenue").innerText=total;
+document.getElementById("todayRevenue").innerText=today;
+document.getElementById("monthRevenue").innerText=month;
+document.getElementById("subscriptions").innerText=payments.size;
+
+}
+
+// 📦 الطلبات
+async function loadOrders(){
+
+const table=document.getElementById("ordersTable");
+table.innerHTML="";
+
+const snapshot=await getDocs(collection(db,"orders"));
+
+snapshot.forEach(docu=>{
+
+const data=docu.data();
+
+table.innerHTML+=`
+<tr>
+<td>${data.name}</td>
+<td>${data.phone || "-"}</td>
+<td>${data.status}</td>
+
+<td>
+<button class="print" onclick="markPrinted('${docu.id}')">طباعة</button>
+<br><br>
+<button class="subscribe" onclick="activateSubscription('${data.childId}')">
+تفعيل الاشتراك
+</button>
+</td>
+
+</tr>`;
+});
+
+}
+
+// 🟢 طباعة
+window.markPrinted=async(id)=>{
+await updateDoc(doc(db,"orders",id),{status:"printed"});
+loadOrders();
+}
+
+// 💳 اشتراك + ربح
+window.activateSubscription=async(childId)=>{
+
+const newExpiry=new Date();
+newExpiry.setDate(newExpiry.getDate()+30);
+
+await updateDoc(doc(db,"children",childId),{
+expiryDate:newExpiry.toISOString()
+});
+
+// 💰 تسجيل الدفع
+await addDoc(collection(db,"payments"),{
+childId:childId,
+amount:10,
+date:new Date()
+});
+
+alert("تم التفعيل + تسجيل الربح 💰");
+
+loadStats();
+
+}
+
+// ⚠️ تنبيه الاشتراك
+async function checkExpiring(){
+
+const snapshot=await getDocs(collection(db,"children"));
+
+snapshot.forEach(docu=>{
+const data=docu.data();
+
+if(data.expiryDate){
+
+const expiry=new Date(data.expiryDate);
+const now=new Date();
+
+const diff=(expiry-now)/(1000*60*60*24);
+
+if(diff<3 && diff>0){
+console.log("⚠️ قريب الانتهاء:",data.name);
+}
+
+}
+
+});
+
+}
+
+// 📍 مواقع
+async function loadLocations(){
+
+const snapshot=await getDocs(collection(db,"locations"));
+
+snapshot.forEach(docu=>{
+const d=docu.data();
+
+L.marker([d.latitude,d.longitude])
+.addTo(map)
+.bindPopup("📍 تم المسح هنا");
+});
+
+}
+
+// 🚀 تشغيل
+loadStats();
+loadOrders();
+loadLocations();
+checkExpiring();
+
+</script>
+
+</body>
+</html>

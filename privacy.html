@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>Privacy Policy - MyChildID</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0.16">
+
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Arial;
+      background: #f4f7fa;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0F2027, #2C5364);
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+
+    .lang-switch {
+      text-align: center;
+      margin: 15px;
+    }
+
+    .lang-switch button {
+      margin: 5px;
+      padding: 10px 15px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      background: #2C5364;
+      color: white;
+      font-weight: bold;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: auto;
+      background: white;
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+
+    h1, h2 {
+      color: #2C5364;
+    }
+
+    .lang {
+      display: none;
+    }
+
+    .active {
+      display: block;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 20px;
+      color: gray;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>MyChildID</h1>
+  <p>Privacy Policy</p>
+</header>
+
+<div class="lang-switch">
+  <button onclick="switchLang('ar')">العربية</button>
+  <button onclick="switchLang('fr')">Français</button>
+  <button onclick="switchLang('en')">English</button>
+</div>
+
+<div class="container">
+
+  <!-- 🇲🇦 ARABIC -->
+  <div id="ar" class="lang active">
+    <h2>سياسة الخصوصية</h2>
+
+    <p>نحن في MyChildID نحترم خصوصيتك ونحمي بياناتك.</p>
+
+    <h3>المعلومات التي نجمعها</h3>
+    <ul>
+      <li>رقم الهاتف</li>
+      <li>اسم الطفل والعمر</li>
+      <li>الموقع الجغرافي (GPS)</li>
+    </ul>
+
+    <h3>كيف نستخدم البيانات</h3>
+    <p>نستخدم البيانات فقط لتوفير خدمة تتبع الأطفال وتحسين التطبيق.</p>
+
+    <h3>الأمان</h3>
+    <p>نستعمل Firebase لحماية البيانات بشكل آمن.</p>
+
+    <h3>التواصل</h3>
+    <p>📧 suportmychildid@gmail.com</p>
+  </div>
+
+  <!-- 🇫🇷 FRENCH -->
+  <div id="fr" class="lang">
+    <h2>Politique de confidentialité</h2>
+
+    <p>MyChildID respecte votre vie privée.</p>
+
+    <h3>Données collectées</h3>
+    <ul>
+      <li>Numéro de téléphone</li>
+      <li>Nom et âge de l’enfant</li>
+      <li>Localisation GPS</li>
+    </ul>
+
+    <h3>Utilisation</h3>
+    <p>Les données sont utilisées uniquement pour le suivi des enfants.</p>
+
+    <h3>Sécurité</h3>
+    <p>Les données sont sécurisées via Firebase.</p>
+
+    <h3>Contact</h3>
+    <p>📧 suportmychildid@gmail.com</p>
+  </div>
+
+  <!-- 🇬🇧 ENGLISH -->
+  <div id="en" class="lang">
+    <h2>Privacy Policy</h2>
+
+    <p>MyChildID respects your privacy and protects your data.</p>
+
+    <h3>Data Collected</h3>
+    <ul>
+      <li>Phone number</li>
+      <li>Child name and age</li>
+      <li>GPS location</li>
+    </ul>
+
+    <h3>Usage</h3>
+    <p>Data is used only for child tracking features.</p>
+
+    <h3>Security</h3>
+    <p>We use Firebase to secure your data.</p>
+
+    <h3>Contact</h3>
+    <p>📧 suportmichildid@gmail.com</p>
+  </div>
+
+</div>
+
+<footer>
+  © 2026 MyChildID
+</footer>
+
+<script>
+  function switchLang(lang) {
+    document.querySelectorAll('.lang').forEach(el => el.classList.remove('active'));
+    document.getElementById(lang).classList.add('active');
+  }
+</script>
+
+</body>
+</html>

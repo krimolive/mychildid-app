@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>Login | MyChildID</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+background:linear-gradient(135deg,#4CAF50,#2978D5);
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+direction:rtl;
+}
+
+.card{
+background:white;
+padding:40px;
+border-radius:20px;
+width:350px;
+box-shadow:0 10px 40px rgba(0,0,0,0.2);
+text-align:center;
+animation:fadeIn 1s ease;
+}
+
+@keyframes fadeIn{
+from{opacity:0; transform:translateY(20px);}
+to{opacity:1; transform:translateY(0);}
+}
+
+.logo{
+font-size:28px;
+font-weight:bold;
+color:#2978D5;
+margin-bottom:10px;
+}
+
+.subtitle{
+color:#777;
+margin-bottom:25px;
+}
+
+input{
+width:100%;
+padding:15px;
+border-radius:12px;
+border:1px solid #ddd;
+margin-bottom:20px;
+font-size:16px;
+}
+
+button{
+width:100%;
+padding:15px;
+border:none;
+border-radius:12px;
+background:#2978D5;
+color:white;
+font-size:16px;
+cursor:pointer;
+transition:0.3s;
+}
+
+button:hover{
+background:#1c5bbf;
+}
+
+.message{
+margin-top:15px;
+font-size:14px;
+color:green;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+<div class="logo">MyChildID</div>
+
+<div class="subtitle">
+تسجيل الدخول عبر البريد الإلكتروني
+</div>
+
+<input type="email" id="email" placeholder="أدخل بريدك الإلكتروني">
+
+<button onclick="sendLink()">إرسال رابط الدخول</button>
+
+<div class="message" id="msg"></div>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+  getAuth,
+  sendSignInLinkToEmail,
+  isSignInWithEmailLink,
+  signInWithEmailLink,
+  setPersistence,
+  browserLocalPersistence,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+/// 🔥 CONFIG
+const firebaseConfig = {
+  apiKey: "AIzaSyDFRC-WJoOI356bhaRv3buE0zLp7VMd-fk",
+  authDomain: "mychildid.web.app",
+  projectId: "mychildid2",
+};
+
+/// 🔥 INIT
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+/// 🔥 حفظ session (مرة وحدة فقط)
+await setPersistence(auth, browserLocalPersistence);
+
+
+/// ✅ AUTO LOGIN (مهم جدا)
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    console.log("✅ already logged:", user.email);
+    window.location.href = "dashboard.html";
+  }
+});
+
+
+/// ✅ 1. معالجة رابط الإيميل
+if (isSignInWithEmailLink(auth, window.location.href)) {
+
+  let email = localStorage.getItem("emailForSignIn");
+
+  if (!email) {
+    email = prompt("أدخل الإيميل ديالك");
+  }
+
+  try {
+
+    await signInWithEmailLink(auth, email, window.location.href);
+
+    localStorage.removeItem("emailForSignIn");
+
+    alert("✅ تم تسجيل الدخول");
+
+    window.location.href = "dashboard.html";
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+
+/// ✅ 2. إرسال الرابط
+window.sendLink = async function () {
+
+  console.log("🔥 button clicked");
+
+  const email = document.getElementById("email").value;
+
+  if (!email) {
+    alert("دخل الإيميل");
+    return;
+  }
+
+  const actionCodeSettings = {
+    url: "https://mychildid.web.app/login.html",
+    handleCodeInApp: true,
+  };
+
+  try {
+
+    await sendSignInLinkToEmail(auth, email, actionCodeSettings);
+
+    localStorage.setItem("emailForSignIn", email);
+
+    alert("📧 تفقد بريدك (حتى spam)");
+
+  } catch (error) {
+    alert(error.message);
+  }
+};
+
+</script>

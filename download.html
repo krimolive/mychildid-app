@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>تحميل التطبيق</title>
+
+<style>
+
+body{
+margin:0;
+font-family:'Segoe UI', Arial;
+background:linear-gradient(135deg,#4CAF50,#2978D5);
+direction:rtl;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+}
+
+/* CARD */
+.card{
+background:white;
+padding:35px;
+border-radius:20px;
+width:350px;
+text-align:center;
+box-shadow:0 10px 30px rgba(0,0,0,0.2);
+}
+
+.logo{
+width:70px;
+margin-bottom:10px;
+}
+
+h1{
+color:#2978D5;
+}
+
+p{
+color:#555;
+font-size:14px;
+}
+
+/* BUTTON */
+.btn{
+margin-top:20px;
+padding:15px;
+width:100%;
+border:none;
+border-radius:12px;
+font-size:16px;
+cursor:pointer;
+transition:0.3s;
+}
+
+.android{
+background:#4CAF50;
+color:white;
+}
+
+.ios{
+background:#ccc;
+color:#333;
+cursor:not-allowed;
+}
+
+.pc{
+background:#2978D5;
+color:white;
+}
+
+.btn:hover{
+opacity:0.9;
+}
+
+canvas{
+margin-top:20px;
+}
+
+.back{
+display:block;
+margin-top:15px;
+color:#2978D5;
+text-decoration:none;
+}
+
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+
+</head>
+
+<body>
+
+<div class="card">
+
+<img src="images/logo.png" class="logo">
+
+<h1>تحميل التطبيق</h1>
+
+<p id="message">جاري التحقق من الجهاز...</p>
+
+<div id="action"></div>
+
+<a href="index.html" class="back">⬅ الرجوع</a>
+
+</div>
+
+<script>
+
+const userAgent = navigator.userAgent.toLowerCase();
+const actionDiv = document.getElementById("action");
+const message = document.getElementById("message");
+
+/// 📱 Android
+if(userAgent.includes("android")){
+
+  message.innerText = "جهاز Android تم اكتشافه";
+
+  actionDiv.innerHTML = `
+    <button class="btn android" onclick="downloadApp()">
+      📥 تحميل التطبيق
+    </button>
+  `;
+
+}
+
+/// 🍎 iPhone
+else if(userAgent.includes("iphone") || userAgent.includes("ipad")){
+
+  message.innerText = "تطبيق iOS غير متوفر حالياً";
+
+  actionDiv.innerHTML = `
+    <button class="btn ios">
+      قريباً على App Store
+    </button>
+  `;
+
+}
+
+/// 💻 PC
+else{
+
+  message.innerText = "📷 امسح الكود بهاتفك لتحميل التطبيق";
+
+  actionDiv.innerHTML = `
+    <canvas id="qr"></canvas>
+  `;
+
+  const url = "https://mychildid.web.app/download.html";
+  const canvas = document.getElementById("qr");
+
+  QRCode.toCanvas(canvas, url, { width:180 });
+
+}
+
+/// 🔥 تحميل
+function downloadApp(){
+  window.location.href = "app/mychildid-v1.apk";
+}
+
+</script>
+
+</body>
+</html>
